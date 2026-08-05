@@ -41,7 +41,7 @@ You can request data deletion by contacting us.
 
 ## 7. Contact
 
-For privacy questions, contact: [your email]
+For privacy questions, contact: cogaston@carlosolivencia.com
 
 ## 8. Changes to This Policy
 
