@@ -2,7 +2,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -41,6 +40,7 @@ export default function App() {
       uri: asset.uri,
       base64: asset.base64,
       fileName: asset.fileName || 'face-image',
+      mimeType: asset.mimeType || 'image/jpeg',
     });
     setAnalysis('');
     setError('');
@@ -50,7 +50,7 @@ export default function App() {
     const permission = await requestFn();
 
     if (!permission.granted) {
-      Alert.alert(t.permissionTitle, deniedMessage);
+      setError(deniedMessage);
       return false;
     }
 
@@ -112,12 +112,13 @@ export default function App() {
     try {
       const response = await analyzeFace({
         imageBase64: selectedImage.base64,
+        mediaType: selectedImage.mimeType,
         language,
       });
 
       setAnalysis(response.analysis);
     } catch (submissionError) {
-      setError(submissionError.message || t.genericError);
+      setError(t.genericError || 'Unable to analyze the image. Please try again.');
     } finally {
       setLoading(false);
     }
