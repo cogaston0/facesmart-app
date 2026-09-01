@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import {
   ActivityIndicator,
   SafeAreaView,
@@ -24,7 +24,7 @@ export default function App() {
 
   const t = useMemo(() => strings[language], [language]);
 
-  const handleAssetSelection = async (result) => {
+  const handleAssetSelection = useCallback(async (result) => {
     if (result.canceled || !result.assets?.length) {
       return;
     }
@@ -36,6 +36,13 @@ export default function App() {
       return;
     }
 
+    // Validate image size (5MB limit for base64)
+    const imageSizeInMB = (asset.base64.length * 0.75) / (1024 * 1024);
+    if (imageSizeInMB > 5) {
+      setError(t.imageTooLarge || 'Image size exceeds 5MB. Please choose a smaller image.');
+      return;
+    }
+
     setSelectedImage({
       uri: asset.uri,
       base64: asset.base64,
@@ -44,9 +51,9 @@ export default function App() {
     });
     setAnalysis('');
     setError('');
-  };
+  }, [t]);
 
-  const requestPermission = async (requestFn, deniedMessage) => {
+  const requestPermission = useCallback(async (requestFn, deniedMessage) => {
     const permission = await requestFn();
 
     if (!permission.granted) {
@@ -55,9 +62,9 @@ export default function App() {
     }
 
     return true;
-  };
+  }, []);
 
-  const pickFromLibrary = async () => {
+  const pickFromLibrary = useCallback(async () => {
     setError('');
 
     const granted = await requestPermission(
@@ -69,17 +76,22 @@ export default function App() {
       return;
     }
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      quality: 0.7,
-      base64: true,
-    });
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        quality: 0.7,
+        base64: true,
+      });
 
-    await handleAssetSelection(result);
-  };
+      await handleAssetSelection(result);
+    } catch (err) {
+      console.error('Image picker error:', err);
+      setError(t.genericError);
+    }
+  }, [requestPermission, handleAssetSelection, t]);
 
-  const takePhoto = async () => {
+  const takePhoto = useCallback(async () => {
     setError('');
 
     const granted = await requestPermission(
@@ -91,16 +103,21 @@ export default function App() {
       return;
     }
 
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      quality: 0.7,
-      base64: true,
-    });
+    try {
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        quality: 0.7,
+        base64: true,
+      });
 
-    await handleAssetSelection(result);
-  };
+      await handleAssetSelection(result);
+    } catch (err) {
+      console.error('Camera error:', err);
+      setError(t.genericError);
+    }
+  }, [requestPermission, handleAssetSelection, t]);
 
-  const submitForAnalysis = async () => {
+  const submitForAnalysis = useCallback(async () => {
     if (!selectedImage?.base64) {
       setError(t.noImageError);
       return;
@@ -118,11 +135,13 @@ export default function App() {
 
       setAnalysis(response.analysis);
     } catch (submissionError) {
-      setError(t.genericError || 'Unable to analyze the image. Please try again.');
+      const errorMsg = submissionError.message || t.genericError || 'Unable to analyze the image. Please try again.';
+      console.error('Analysis error:', submissionError);
+      setError(errorMsg);
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedImage, language, t]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
