@@ -7,6 +7,7 @@ dotenv.config();
 const DEFAULT_PORT = Number(process.env.PORT || process.env.BACKEND_PORT || 3001);
 const DEFAULT_MODEL = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-latest';
 const ANALYSIS_DISCLAIMER = 'For informational purposes only. Not a medical diagnosis.';
+const REQUEST_TIMEOUT = 30000; // 30 seconds
 
 function cleanBase64Image(rawValue) {
   if (typeof rawValue !== 'string') {
@@ -90,59 +91,92 @@ async function requestAnthropicAnalysis(imageBase64, language) {
     throw new Error('Unsupported image format. Please use JPG, PNG, GIF, or WEBP.');
   }
 
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: DEFAULT_MODEL,
-      max_tokens: 700,
-      system: buildSystemPrompt(language),
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'text',
-              text: buildUserPrompt(language),
-            },
-            {
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: mediaType,
-                data: cleanedImage,
+  // Validate image size
+  const imageSizeInMB = (cleanedImage.length * 0.75) / (1024 * 1024);
+  if (imageSizeInMB > 10) {
+    throw new Error('Image size exceeds 10MB. Please use a smaller image.');
+  }
+
+  // Create abort controller for timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: DEFAULT_MODEL,
+        max_tokens: 700,
+        system: buildSystemPrompt(language),
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: buildUserPrompt(language),
               },
-            },
-          ],
-        },
-      ],
-    }),
-  });
+              {
+                type: 'image',
+                source: {
+                  type: 'base64',
+                  media_type: mediaType,
+                  data: cleanedImage,
+                },
+              },
+            ],
+          },
+        ],
+      }),
+      signal: controller.signal,
+    });
 
-  if (!response.ok) {
-    const providerMessage = await response.text();
-    console.error('Anthropic API request failed:', response.status, providerMessage);
-    throw new Error('The analysis provider is unavailable right now. Please try again later.');
+    if (!response.ok) {
+      const providerMessage = await response.text();
+      console.error('Anthropic API request failed:', response.status, providerMessage);
+
+      // Handle specific API errors
+      if (response.status === 401) {
+        throw new Error('Authentication failed with the AI provider. Please check your API key.');
+      }
+      if (response.status === 429) {
+        throw new Error('Too many requests. Please wait a moment and try again.');
+      }
+      if (response.status >= 500) {
+        throw new Error('The analysis provider is unavailable right now. Please try again later.');
+      }
+
+      throw new Error('The analysis provider is unavailable right now. Please try again later.');
+    }
+
+    const payload = await response.json();
+    const analysis = Array.isArray(payload.content)
+      ? payload.content
+          .filter((item) => item.type === 'text' && typeof item.text === 'string')
+          .map((item) => item.text.trim())
+          .filter(Boolean)
+          .join('\n')
+      : '';
+
+    if (!analysis) {
+      throw new Error('No analysis was returned by the provider.');
+    }
+
+    return analysis;
+  } catch (error) {
+    // Handle abort/timeout
+    if (error.name === 'AbortError') {
+      throw new Error('Request timed out. The AI provider took too long to respond. Please try again.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const payload = await response.json();
-  const analysis = Array.isArray(payload.content)
-    ? payload.content
-        .filter((item) => item.type === 'text' && typeof item.text === 'string')
-        .map((item) => item.text.trim())
-        .filter(Boolean)
-        .join('\n')
-    : '';
-
-  if (!analysis) {
-    throw new Error('No analysis was returned by the provider.');
-  }
-
-  return analysis;
 }
 
 function createApp() {
@@ -190,7 +224,9 @@ function createApp() {
         success: false,
         error: error.message.includes('Unsupported image format')
           ? error.message
-          : 'Unable to process the image right now. Please try again later.',
+          : error.message.includes('size exceeds')
+            ? error.message
+            : 'Unable to process the image right now. Please try again later.',
       });
     }
   });

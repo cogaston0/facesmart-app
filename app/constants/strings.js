@@ -21,6 +21,7 @@ export const strings = {
     cameraPermissionDenied: 'Camera access is required to take a photo.',
     noImageError: 'Please select or capture an image before requesting analysis.',
     base64Error: 'The selected image could not be prepared. Please try another image.',
+    imageTooLarge: 'Image size exceeds 5MB. Please choose a smaller image.',
     genericError: 'Something went wrong. Please try again.',
   },
   es: {
@@ -43,6 +44,7 @@ export const strings = {
     cameraPermissionDenied: 'Se necesita acceso a la cámara para tomar una foto.',
     noImageError: 'Selecciona o toma una imagen antes de solicitar el análisis.',
     base64Error: 'No se pudo preparar la imagen seleccionada. Prueba con otra imagen.',
+    imageTooLarge: 'El tamaño de la imagen excede 5MB. Elige una imagen más pequeña.',
     genericError: 'Ocurrió un problema. Inténtalo de nuevo.',
   },
 };
