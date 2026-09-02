@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 export default function ImagePickerCard({
   title,
   description,
+  placeholderHint,
   imageUri,
   onPickImage,
   onTakePhoto,
@@ -21,7 +22,8 @@ export default function ImagePickerCard({
         <Image source={{ uri: imageUri }} style={styles.preview} />
       ) : (
         <View style={styles.placeholder}>
-          <Text style={styles.placeholderText}>PNG / JPG / WEBP</Text>
+          <Text style={styles.placeholderIcon}>📸</Text>
+          <Text style={styles.placeholderText}>{placeholderHint}</Text>
         </View>
       )}
 
@@ -79,11 +81,18 @@ const styles = StyleSheet.create({
     height: 260,
     justifyContent: 'center',
     marginTop: 16,
+    paddingHorizontal: 24,
+  },
+  placeholderIcon: {
+    fontSize: 44,
+    marginBottom: 12,
   },
   placeholderText: {
-    color: '#6366f1',
+    color: '#4338ca',
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
+    textAlign: 'center',
+    lineHeight: 22,
   },
   buttonRow: {
     flexDirection: 'row',

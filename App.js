@@ -36,7 +36,6 @@ export default function App() {
       return;
     }
 
-    // Validate image size (5MB limit for base64)
     const imageSizeInMB = (asset.base64.length * 0.75) / (1024 * 1024);
     if (imageSizeInMB > 5) {
       setError(t.imageTooLarge || 'Image size exceeds 5MB. Please choose a smaller image.');
@@ -55,12 +54,10 @@ export default function App() {
 
   const requestPermission = useCallback(async (requestFn, deniedMessage) => {
     const permission = await requestFn();
-
     if (!permission.granted) {
       setError(deniedMessage);
       return false;
     }
-
     return true;
   }, []);
 
@@ -72,9 +69,7 @@ export default function App() {
       t.libraryPermissionDenied,
     );
 
-    if (!granted) {
-      return;
-    }
+    if (!granted) return;
 
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -94,26 +89,31 @@ export default function App() {
   const takePhoto = useCallback(async () => {
     setError('');
 
+    const available = await ImagePicker.getCameraPermissionsAsync().catch(() => null);
+    if (available === null) {
+      setError(t.cameraUnavailable);
+      return;
+    }
+
     const granted = await requestPermission(
       ImagePicker.requestCameraPermissionsAsync,
       t.cameraPermissionDenied,
     );
 
-    if (!granted) {
-      return;
-    }
+    if (!granted) return;
 
     try {
       const result = await ImagePicker.launchCameraAsync({
         allowsEditing: true,
         quality: 0.7,
         base64: true,
+        cameraType: ImagePicker.CameraType.front,
       });
 
       await handleAssetSelection(result);
     } catch (err) {
       console.error('Camera error:', err);
-      setError(t.genericError);
+      setError(t.cameraUnavailable);
     }
   }, [requestPermission, handleAssetSelection, t]);
 
@@ -147,7 +147,7 @@ export default function App() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.eyebrow}>FaceSmart</Text>
+        <Text style={styles.eyebrow}>FaceSmart ✨</Text>
         <Text style={styles.title}>{t.title}</Text>
         <Text style={styles.subtitle}>{t.subtitle}</Text>
 
@@ -164,6 +164,7 @@ export default function App() {
         <ImagePickerCard
           title={t.imageCardTitle}
           description={t.imageCardDescription}
+          placeholderHint={t.imageCardPlaceholder}
           imageUri={selectedImage?.uri}
           onPickImage={pickFromLibrary}
           onTakePhoto={takePhoto}
