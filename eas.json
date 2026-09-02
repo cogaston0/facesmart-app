@@ -14,21 +14,13 @@
       }
     },
     "preview3": {
-      "ios": "internal"
+      "ios": {
+        "simulator": true
+      }
     },
     "production": {
       "android": {
-        "buildType": "aab"
-      },
-      "ios": {
-        "buildType": "ipa"
-      }
-    }
-  },
-  "submit": {
-    "production": {
-      "android": {
-        "serviceAccount": "path/to/your/keyfile.json"
+        "buildType": "app-bundle"
       }
     }
   }
