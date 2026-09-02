@@ -11,7 +11,9 @@
       "resizeMode": "contain",
       "backgroundColor": "#eef2ff"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.cogaston.facesmart"
@@ -23,15 +25,18 @@
       },
       "package": "com.cogaston.facesmart",
       "versionCode": 9,
-      "permissions": ["android.permission.CAMERA"]
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "extra": {
       "eas": {
-        "projectId": "YOUR_EAS_PROJECT_ID"
+        "projectId": "bdbda2e0-d80a-431d-9e50-f9a046cac2d6"
       }
-    }
+    },
+    "owner": "cogaston"
   }
 }
