@@ -24,7 +24,7 @@
         "backgroundColor": "#4f46e5"
       },
       "package": "com.cogaston.facesmart",
-      "versionCode": 9,
+      "versionCode": 10,
       "permissions": [
         "android.permission.CAMERA"
       ]

@@ -1,0 +1,64 @@
+name: Build FaceSmart AAB
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build/aab-v10
+
+env:
+  API_URL: https://facesmart-ai-skincare-advisor.ai.studio
+
+jobs:
+  build-aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Setup Expo and EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Point the app at the working server
+        run: |
+          eas env:delete --variable-name EXPO_PUBLIC_API_BASE_URL --environment production --non-interactive || true
+          eas env:create --name EXPO_PUBLIC_API_BASE_URL --value "$API_URL" --environment production --visibility plaintext --non-interactive --force
+
+      - name: Build production Android App Bundle
+        id: easbuild
+        run: |
+          set +e
+          eas build --platform android --profile production --non-interactive --wait --json > eas-build.json
+          STATUS=$?
+          set -e
+          cat eas-build.json
+          if [ "$STATUS" -ne 0 ]; then exit "$STATUS"; fi
+          URL=$(jq -r '.[0].artifacts.applicationArchiveUrl // .[0].artifacts.buildUrl // empty' eas-build.json)
+          if [ -z "$URL" ]; then echo "No AAB URL"; exit 1; fi
+          echo "aab_url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Download AAB
+        run: |
+          curl -L --fail --retry 3 "${{ steps.easbuild.outputs.aab_url }}" -o FaceSmart-v10.aab
+          test -s FaceSmart-v10.aab
+          ls -lh FaceSmart-v10.aab
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FaceSmart-v10-aab
+          path: FaceSmart-v10.aab
+          if-no-files-found: error
+          retention-days: 30
