@@ -25,19 +25,20 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Setup Expo and EAS
-        uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install EAS CLI
+        run: npm install -g eas-cli
 
       - name: Point the app at the working server
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           eas env:delete --variable-name EXPO_PUBLIC_API_BASE_URL --environment production --non-interactive || true
           eas env:create --name EXPO_PUBLIC_API_BASE_URL --value "$API_URL" --environment production --visibility plaintext --non-interactive --force
 
       - name: Build production Android App Bundle
         id: easbuild
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set +e
           eas build --platform android --profile production --non-interactive --wait --json > eas-build.json
