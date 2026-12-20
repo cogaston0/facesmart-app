@@ -238,7 +238,7 @@ const app = createApp();
 
 function startServer(port = DEFAULT_PORT) {
   return app.listen(port, () => {
-    console.log(`SkinSmart backend listening on port ${port}`);
+    console.log(`SkinWise backend listening on port ${port}`);
   });
 }
 

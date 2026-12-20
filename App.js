@@ -147,7 +147,7 @@ export default function App() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.eyebrow}>SkinSmart AI ✨</Text>
+        <Text style={styles.eyebrow}>SkinWise Routine ✨</Text>
         <Text style={styles.title}>{t.title}</Text>
         <Text style={styles.subtitle}>{t.subtitle}</Text>
 

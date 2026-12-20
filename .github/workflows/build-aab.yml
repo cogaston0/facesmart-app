@@ -1,4 +1,4 @@
-name: Build SkinSmart AI AAB
+name: Build SkinWise Routine AAB
 
 on:
   workflow_dispatch:
@@ -51,14 +51,14 @@ jobs:
 
       - name: Download AAB
         run: |
-          curl -L --fail --retry 3 "${{ steps.easbuild.outputs.aab_url }}" -o SkinSmart-v1.aab
-          test -s SkinSmart-v1.aab
-          ls -lh SkinSmart-v1.aab
+          curl -L --fail --retry 3 "${{ steps.easbuild.outputs.aab_url }}" -o SkinWise-v1.aab
+          test -s SkinWise-v1.aab
+          ls -lh SkinWise-v1.aab
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SkinSmart-v1-aab
-          path: SkinSmart-v1.aab
+          name: SkinWise-v1-aab
+          path: SkinWise-v1.aab
           if-no-files-found: error
           retention-days: 30
