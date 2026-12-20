@@ -28,12 +28,11 @@ jobs:
       - name: Install EAS CLI
         run: npm install -g eas-cli
 
-      - name: Point the app at the working server
+      - name: Check Expo token is saved
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          eas env:delete --variable-name EXPO_PUBLIC_API_BASE_URL --environment production --non-interactive || true
-          eas env:create --name EXPO_PUBLIC_API_BASE_URL --value "$API_URL" --environment production --visibility plaintext --non-interactive --force
+          if [ -z "$EXPO_TOKEN" ]; then echo "EXPO_TOKEN secret is missing in this repository"; exit 1; fi
 
       - name: Build production Android App Bundle
         id: easbuild

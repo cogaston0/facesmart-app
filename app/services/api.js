@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
+const API_BASE_URL = 'https://facesmart-ai-skincare-advisor.ai.studio';
 const REQUEST_TIMEOUT = 30000; // 30 seconds
 
 export async function analyzeFace({ imageBase64, mediaType, language }) {
