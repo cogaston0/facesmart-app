@@ -1,10 +1,10 @@
-name: Build FaceSmart AAB
+name: Build SkinSmart AI AAB
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - build/aab-v10
+      - build/new-app
 
 env:
   API_URL: https://facesmart-ai-skincare-advisor.ai.studio
@@ -51,14 +51,14 @@ jobs:
 
       - name: Download AAB
         run: |
-          curl -L --fail --retry 3 "${{ steps.easbuild.outputs.aab_url }}" -o FaceSmart-v10.aab
-          test -s FaceSmart-v10.aab
-          ls -lh FaceSmart-v10.aab
+          curl -L --fail --retry 3 "${{ steps.easbuild.outputs.aab_url }}" -o SkinSmart-v1.aab
+          test -s SkinSmart-v1.aab
+          ls -lh SkinSmart-v1.aab
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FaceSmart-v10-aab
-          path: FaceSmart-v10.aab
+          name: SkinSmart-v1-aab
+          path: SkinSmart-v1.aab
           if-no-files-found: error
           retention-days: 30
